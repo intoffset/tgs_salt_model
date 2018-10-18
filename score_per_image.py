@@ -60,7 +60,7 @@ def main(argv):
 
     rows = []
 
-    for valid_id in tqdm(valid_ids):
+    for valid_id in tqdm(valid_ids, ascii=True):
         y_true_path = os.path.join(FLAGS.input, "masks", valid_id)
         y_true = np.array(Image.open(y_true_path)).astype(float)
         y_true = np.round(y_true / 65535.).astype(int)
@@ -68,8 +68,10 @@ def main(argv):
         y_pred = load_npz(y_pred_path)
         score = mean_score_per_image(y_true, y_pred, threshold=FLAGS.threshold)
         coverage_true = np.sum(y_true) / float(ORIG_WIDTH * ORIG_HEIGHT)
-        coverage_pred = np.sum(y_pred) / float(ORIG_WIDTH * ORIG_HEIGHT)
+        coverage_pred = np.sum((y_pred>FLAGS.threshold).astype(np.int)) / float(ORIG_WIDTH * ORIG_HEIGHT)
+        y_pred_describe = pd.Series(y_pred.ravel()).describe().to_dict()
         row = {"name": valid_id, "score": score, "coverage_true": coverage_true, "coverage_pred": coverage_pred}
+        row.update(y_pred_describe)
         rows.append(row)
 
     # Score per image
